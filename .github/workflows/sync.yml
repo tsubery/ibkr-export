@@ -1,0 +1,66 @@
+# Daily sync of the last Activity Flex statement to Homefolder.
+#
+# Does nothing until HOMEFOLDER_ORIGIN is set, so it stays quiet in forks that don't use it.
+# Settings -> Secrets and variables -> Actions:
+#   secrets:   IBKR_FLEX_TOKEN     Flex Web Service token (not IP-restricted: runners' IPs vary)
+#              IBKR_FLEX_QUERY_ID  the Activity Flex Query id
+#              HOMEFOLDER_ORIGIN   e.g. https://you.homefolder.ai
+#              HOMEFOLDER_TOKEN    approve one with the link under "Export to Homefolder" in README.md
+#   variables: IBKR_EXCLUDE        optional, datasets to skip, e.g. statements
+#              HOMEFOLDER_PREFIX   optional, parent folder (default finance/brokerage)
+#              DEBUG_CI            optional, true for logs that name accounts and days
+#                                  (public in a public repository); delete it when done
+# The query id and origin are secrets so that logs mask them. GitHub pauses scheduled workflows
+# after 60 days without commits to a public repository; re-enable it from the Actions tab.
+name: Sync
+
+on:
+  schedule:
+    # Weekday evenings US Eastern, after IBKR closes the day.
+    - cron: "37 20 * * 1-5"
+      timezone: America/New_York
+  workflow_dispatch:
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A job-level `if:` can't read secrets, so the steps check this instead.
+    env:
+      ENABLED: ${{ secrets.HOMEFOLDER_ORIGIN != '' }}
+    steps:
+      - name: Not configured
+        if: env.ENABLED != 'true'
+        run: echo "::notice::Sync is off until the HOMEFOLDER_ORIGIN secret is set (see README.md)."
+      - uses: actions/checkout@v5
+        if: env.ENABLED == 'true'
+      - uses: actions/setup-python@v6
+        if: env.ENABLED == 'true'
+        with:
+          python-version: "3.12"
+      - name: Sync
+        if: env.ENABLED == 'true'
+        env:
+          IBKR_FLEX_TOKEN: ${{ secrets.IBKR_FLEX_TOKEN }}
+          IBKR_FLEX_QUERY_ID: ${{ secrets.IBKR_FLEX_QUERY_ID }}
+          HOMEFOLDER_ORIGIN: ${{ secrets.HOMEFOLDER_ORIGIN }}
+          HOMEFOLDER_TOKEN: ${{ secrets.HOMEFOLDER_TOKEN }}
+          HOMEFOLDER_PREFIX: ${{ vars.HOMEFOLDER_PREFIX || 'finance/brokerage' }}
+          EXCLUDE: ${{ vars.IBKR_EXCLUDE }}
+          DEBUG_CI: ${{ vars.DEBUG_CI }}
+        run: |
+          args=(--exclude "$EXCLUDE")
+          if [ "$DEBUG_CI" = true ]; then
+            echo "::warning::DEBUG_CI is on: this log names accounts and days. Delete the variable when done."
+            args+=(--verbose --debug)
+          else
+            args+=(--quiet)
+          fi
+          PYTHONPATH=src python -m ibkr_export sync "${args[@]}"

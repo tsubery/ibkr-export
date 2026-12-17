@@ -1,0 +1,38 @@
+# ibkr-export
+
+> Command-line tool that fetches an Interactive Brokers Activity Flex statement through the Flex Web Service (or reads one downloaded from Client Portal) and writes one JSON file per dataset, day and account to a local directory and/or a Homefolder tenant (https://homefolder.ai/llms.txt). Datasets: trades, cash-transactions, realized-pnl, nav, positions, cash-balances, plus the raw statement XML. Python 3.10+, standard library only.
+
+`sync` is stateless: it writes everything in the statement on every run and relies on the destinations to absorb identical rewrites. The Flex query's own period decides what a run covers unless `--since/--until` is given (split into 365-day requests).
+
+## Code map
+
+- [src/ibkr_export/cli.py](src/ibkr_export/cli.py): argparse commands (`sync`, `homefolder-link`, `datasets`), token and query id loading, statement sources (files, one Flex request, or backfill windows), logging, exit codes: 0 complete, 1 a statement failed or the query lacks a section, 2 a destination failed.
+- [src/ibkr_export/flex.py](src/ibkr_export/flex.py): `FlexClient`. SendRequest, then polls GetStatement. Both answer HTTP 200 with a `FlexStatementResponse` on failure; `RETRY_CODES` are IBKR's "try again" codes, `HINTS` turn the others into fixes. Keeps requests 1.1s apart (IBKR: 1/s, 10/min per token).
+- [src/ibkr_export/statement.py](src/ibkr_export/statement.py): `parse_statements` turns the `FlexQueryResponse` into one `Statement` per account: section names present (even empty) and attribute dicts per row tag. `parse_date` accepts only yyyyMMdd and yyyy-MM-dd.
+- [src/ibkr_export/datasets.py](src/ibkr_export/datasets.py): the `DATASETS` table. Each dataset names the section it needs and a function from a statement to `{day: rows}`. Filters rows by `levelOfDetail`, since queries can add summary/lot rows under the same tag. `realized_pnl` derives from trades with `Decimal`.
+- [src/ibkr_export/exporter.py](src/ibkr_export/exporter.py): `Exporter.export` writes the raw XML and every day file to every sink, decides sealing, and collects datasets whose section is missing.
+- [src/ibkr_export/sinks.py](src/ibkr_export/sinks.py): `LocalSink` (atomic writes, `unchanged` for identical bytes) and `HomefolderSink` (`PUT /v1/documents/{folder}/{filename}`), plus `setup_link()`, which builds the Homefolder permission request link.
+- [src/ibkr_export/http.py](src/ibkr_export/http.py): urllib wrapper with retries; `redact()` masks the `t=` token parameter in every logged URL and error.
+- [tests/flex_fixture.py](tests/flex_fixture.py): synthetic two-account statements. [tests/test_end_to_end.py](tests/test_end_to_end.py): runs `main()` against one local server faking Flex and Homefolder. [tests/test_readme.py](tests/test_readme.py): the README link equals `setup_link()` for every folder.
+
+## Invariants and conventions
+
+- File names are `ibkr.<YYYY-MM-DD>.<accountId>.json` (raw: `ibkr.<from>_<to>.<queryName>.xml`). The `ibkr.` prefix lets other brokers' exporters share the vendor-neutral folders under `finance/brokerage`.
+- File contents are IBKR's rows with attribute names and string values untouched. Never convert amounts to float. Output is deterministic for the same statement, so reruns are `unchanged`.
+- A selected dataset whose section is absent is an error with the section to add, not "no data". An empty section is no data.
+- Sealing (`Final: true`): only event datasets (not `snapshot` ones, not the raw XML), only when the day is `--seal-after-days` old and before the statement's `toDate`. A 409 from Homefolder means the day is sealed with other content: it is kept and counted `kept-sealed`.
+- Homefolder folders are created by approving the `setup_link()` (exact create+modify grants). The exporter never configures folders. 401/403/404 exit with that link.
+- The Flex token travels only in the `t` query parameter (IBKR's API) and is sent only to the SendRequest host or `*.interactivebrokers.com` (`FlexClient._check_get_url`). Never log either token; a test checks the debug log.
+- Without `-v` (the default outside a terminal, so in CI) logs must not name accounts, days, symbols or the Homefolder origin: only totals and the statement period.
+- Real statements contain account numbers and balances. `.gitignore` excludes `*.xml`; fixtures are generated in Python.
+
+## Adding a dataset
+
+1. Add a function from `Statement` to `{day: rows}` and a `Dataset` row in `DATASETS` with the section it needs.
+2. Add the section to `tests/flex_fixture.py`, a test in `tests/test_statement.py`, and the dataset to the README table.
+3. A new folder changes the setup link: regenerate it with `ibkr-export homefolder-link` and paste it into the README.
+
+## Developing
+
+- `PYTHONPATH=src python3 -m unittest discover -s tests`; CI also runs `ruff check`.
+- Standard library only; Python 3.10 to 3.14.

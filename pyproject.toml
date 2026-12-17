@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ibkr-export"
+dynamic = ["version"]
+description = "Export your Interactive Brokers trades, positions, cash, NAV and realized P&L to plain files or Homefolder via the Flex Web Service"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["ibkr", "interactive-brokers", "flex-query", "portfolio", "backup", "data-export", "data-portability"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Topic :: Utilities",
+]
+
+[project.scripts]
+ibkr-export = "ibkr_export.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "ibkr_export.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Statement XML reads best one element per line.
+"tests/flex_fixture.py" = ["E501"]

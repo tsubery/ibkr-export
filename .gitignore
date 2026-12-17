@@ -1,0 +1,8 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+/ibkr-data/
+# Real Flex statements hold account numbers, positions and balances.
+*.xml

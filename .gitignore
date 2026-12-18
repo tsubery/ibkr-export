@@ -6,3 +6,5 @@ dist/
 /ibkr-data/
 # Real Flex statements hold account numbers, positions and balances.
 *.xml
+.coverage
+htmlcov/

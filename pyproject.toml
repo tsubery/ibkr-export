@@ -20,6 +20,13 @@ classifiers = [
     "Topic :: Utilities",
 ]
 
+[project.optional-dependencies]
+# Pinned so CI is reproducible; Dependabot keeps them current.
+test = ["jsonschema==4.26.0"]
+# Separate from test: coverage needs Python 3.11+, and the tests still run locally on 3.10.
+coverage = ["coverage==7.18.0"]
+lint = ["ruff==0.17.8"]
+
 [project.scripts]
 ibkr-export = "ibkr_export.cli:main"
 
@@ -39,3 +46,13 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 # Statement XML reads best one element per line.
 "tests/flex_fixture.py" = ["E501"]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["ibkr_export"]
+omit = ["*/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true

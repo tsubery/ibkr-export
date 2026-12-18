@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -18,6 +19,7 @@ from . import __version__
 from .datasets import DATASETS, EXTRA_SELECTIONS, folders
 from .exporter import Exporter, SinkError
 from .flex import DEFAULT_SEND_URL, FlexClient, FlexError
+from .manifest import manifest
 from .sinks import DEFAULT_HOMEFOLDER_BASE, HomefolderSink, LocalSink, setup_link
 from .statement import StatementError, parse_statements
 
@@ -64,7 +66,7 @@ def configure_logging(args: argparse.Namespace) -> None:
 
 def run(args: argparse.Namespace) -> int:
     if args.command == "datasets":
-        print_datasets()
+        print_datasets(as_json=args.json)
         return 0
     selection = resolve_selection(args.datasets) - resolve_selection(args.exclude)
     if not selection:
@@ -208,7 +210,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         description="Print a link to Homefolder where you approve a token for sync. Approving it "
                     "creates the folders for the selected datasets.",
     )
-    commands.add_parser("datasets", help="list dataset names")
+    listing = commands.add_parser("datasets", help="list dataset names",
+                                  description="List dataset names, or print the manifest of every file kind "
+                                              "(committed as schemas/datasets.json) with --json.")
+    listing.add_argument("--json", action="store_true",
+                         help="print the manifest: folders, file name patterns, finality and schema files")
     return p.parse_args(argv)
 
 
@@ -272,7 +278,10 @@ def read_query_id(args: argparse.Namespace) -> str:
     return query_id
 
 
-def print_datasets() -> None:
+def print_datasets(as_json: bool = False) -> None:
+    if as_json:
+        print(json.dumps(manifest(), indent=2, ensure_ascii=False))
+        return
     rows = [(ds.name, ds.description) for ds in DATASETS] + list(EXTRA_SELECTIONS.items())
     width = max(len(name) for name, _ in rows)
     for name, desc in rows:

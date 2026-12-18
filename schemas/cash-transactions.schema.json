@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ibkr-export cash-transactions",
+  "description": "dividends, interest, fees, withholding, deposits and withdrawals. The rows of one account and day, in statement order. From the Flex query section CashTransactions.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "properties": {
+      "accountId": {
+        "type": "string",
+        "description": "IBKR account number, e.g. U1234567; also the last part of the file name"
+      },
+      "currency": {
+        "type": "string",
+        "description": "ISO currency of the row's amounts"
+      },
+      "levelOfDetail": {
+        "type": "string",
+        "description": "IBKR's row level; only the level named in the dataset is exported"
+      },
+      "dateTime": {
+        "type": "string",
+        "description": "date as IBKR formats it: yyyyMMdd or yyyy-MM-dd, per the query's Date Format, optionally ;HHmmss; decides the file's day"
+      },
+      "reportDate": {
+        "type": "string",
+        "description": "date as IBKR formats it: yyyyMMdd or yyyy-MM-dd, per the query's Date Format; the day when dateTime is absent"
+      },
+      "type": {
+        "type": "string",
+        "description": "Dividends, Withholding Tax, Broker Interest Received, Deposits/Withdrawals, ..."
+      },
+      "amount": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it"
+      },
+      "description": {
+        "type": "string",
+        "description": "IBKR's description"
+      },
+      "transactionID": {
+        "type": "string",
+        "description": "IBKR transaction id"
+      }
+    },
+    "required": [
+      "accountId"
+    ],
+    "additionalProperties": {
+      "type": "string"
+    }
+  }
+}

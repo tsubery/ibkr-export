@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ibkr-export realized-pnl",
+  "description": "FIFO realized P&L of closing executions, per trade date. The rows of one account and day, in statement order. From the Flex query section Trades.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "properties": {
+      "accountId": {
+        "type": "string",
+        "description": "IBKR account number, e.g. U1234567; also the last part of the file name"
+      },
+      "tradeDate": {
+        "type": "string",
+        "description": "trade date as IBKR formats it: yyyyMMdd or yyyy-MM-dd, per the query's Date Format"
+      },
+      "symbol": {
+        "type": "string",
+        "description": "ticker"
+      },
+      "description": {
+        "type": "string",
+        "description": "instrument name"
+      },
+      "conid": {
+        "type": "string",
+        "description": "IBKR contract id"
+      },
+      "assetCategory": {
+        "type": "string",
+        "description": "STK, OPT, FUT, ..."
+      },
+      "currency": {
+        "type": "string",
+        "description": "trade currency"
+      },
+      "fxRateToBase": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it; trade currency to base currency"
+      },
+      "fifoPnlRealized": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it; FIFO realized P&L in trade currency, never 0 here"
+      },
+      "fifoPnlRealizedInBase": {
+        "type": "string",
+        "description": "decimal string computed with Decimal: fifoPnlRealized x fxRateToBase"
+      },
+      "tradeID": {
+        "type": "string",
+        "description": "IBKR trade id"
+      },
+      "transactionID": {
+        "type": "string",
+        "description": "IBKR transaction id"
+      }
+    },
+    "required": [
+      "accountId",
+      "fifoPnlRealized",
+      "fifoPnlRealizedInBase"
+    ],
+    "additionalProperties": false
+  }
+}

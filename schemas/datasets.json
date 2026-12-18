@@ -1,0 +1,117 @@
+{
+  "manifest_version": 1,
+  "exporter": "ibkr-export",
+  "source": "ibkr",
+  "description": "Interactive Brokers Activity Flex statements, split into one JSON file per dataset, day and account. Rows keep IBKR's attribute names and string values.",
+  "homefolder": {
+    "default_prefix": "finance/brokerage",
+    "folder_template": "{prefix}/{folder}"
+  },
+  "local": {
+    "folder_template": "{out}/{folder}"
+  },
+  "final_values": {
+    "never": "always provisional; a later statement replaces it",
+    "when_settled": "final once the day is --seal-after-days old and before the statement's end (sync only)"
+  },
+  "datasets": [
+    {
+      "id": "trades",
+      "selection": "trades",
+      "folder": "trades",
+      "direction": "output",
+      "kind": "daily",
+      "description": "executions, one file per trade date",
+      "media_type": "application/json",
+      "filename_pattern": "{source}.{date:YYYY-MM-DD}.{account}.json",
+      "filename_regex": "^ibkr\\.\\d{4}-\\d{2}-\\d{2}\\.[A-Za-z0-9_-]+\\.json$",
+      "example_filename": "ibkr.2026-12-10.U1234567.json",
+      "final": "when_settled",
+      "schema": "trades.schema.json"
+    },
+    {
+      "id": "cash-transactions",
+      "selection": "cash-transactions",
+      "folder": "cash-transactions",
+      "direction": "output",
+      "kind": "daily",
+      "description": "dividends, interest, fees, withholding, deposits and withdrawals",
+      "media_type": "application/json",
+      "filename_pattern": "{source}.{date:YYYY-MM-DD}.{account}.json",
+      "filename_regex": "^ibkr\\.\\d{4}-\\d{2}-\\d{2}\\.[A-Za-z0-9_-]+\\.json$",
+      "example_filename": "ibkr.2026-12-10.U1234567.json",
+      "final": "when_settled",
+      "schema": "cash-transactions.schema.json"
+    },
+    {
+      "id": "realized-pnl",
+      "selection": "realized-pnl",
+      "folder": "realized-pnl",
+      "direction": "output",
+      "kind": "daily",
+      "description": "FIFO realized P&L of closing executions, per trade date",
+      "media_type": "application/json",
+      "filename_pattern": "{source}.{date:YYYY-MM-DD}.{account}.json",
+      "filename_regex": "^ibkr\\.\\d{4}-\\d{2}-\\d{2}\\.[A-Za-z0-9_-]+\\.json$",
+      "example_filename": "ibkr.2026-12-10.U1234567.json",
+      "final": "when_settled",
+      "schema": "realized-pnl.schema.json"
+    },
+    {
+      "id": "nav",
+      "selection": "nav",
+      "folder": "nav",
+      "direction": "output",
+      "kind": "daily",
+      "description": "net asset value and cash in base currency, one file per day",
+      "media_type": "application/json",
+      "filename_pattern": "{source}.{date:YYYY-MM-DD}.{account}.json",
+      "filename_regex": "^ibkr\\.\\d{4}-\\d{2}-\\d{2}\\.[A-Za-z0-9_-]+\\.json$",
+      "example_filename": "ibkr.2026-12-10.U1234567.json",
+      "final": "when_settled",
+      "schema": "nav.schema.json"
+    },
+    {
+      "id": "positions",
+      "selection": "positions",
+      "folder": "positions",
+      "direction": "output",
+      "kind": "snapshot",
+      "description": "open positions at the end of the statement period",
+      "media_type": "application/json",
+      "filename_pattern": "{source}.{date:YYYY-MM-DD}.{account}.json",
+      "filename_regex": "^ibkr\\.\\d{4}-\\d{2}-\\d{2}\\.[A-Za-z0-9_-]+\\.json$",
+      "example_filename": "ibkr.2026-12-10.U1234567.json",
+      "final": "never",
+      "schema": "positions.schema.json"
+    },
+    {
+      "id": "cash-balances",
+      "selection": "cash-balances",
+      "folder": "cash-balances",
+      "direction": "output",
+      "kind": "snapshot",
+      "description": "cash per currency at the end of the statement period",
+      "media_type": "application/json",
+      "filename_pattern": "{source}.{date:YYYY-MM-DD}.{account}.json",
+      "filename_regex": "^ibkr\\.\\d{4}-\\d{2}-\\d{2}\\.[A-Za-z0-9_-]+\\.json$",
+      "example_filename": "ibkr.2026-12-10.U1234567.json",
+      "final": "never",
+      "schema": "cash-balances.schema.json"
+    },
+    {
+      "id": "statements",
+      "selection": "statements",
+      "folder": "statements",
+      "direction": "output",
+      "kind": "original",
+      "description": "The Flex statement XML as IBKR returned it, one file per request, named by its period and the query name; it holds every account in the query",
+      "media_type": "application/xml",
+      "filename_pattern": "{source}.{from:YYYY-MM-DD}_{to:YYYY-MM-DD}.{query}.xml",
+      "filename_regex": "^ibkr\\.\\d{4}-\\d{2}-\\d{2}_\\d{4}-\\d{2}-\\d{2}\\.[A-Za-z0-9_-]+\\.xml$",
+      "example_filename": "ibkr.2026-12-04_2026-12-10.Daily-export.xml",
+      "final": "never",
+      "schema": null
+    }
+  ]
+}

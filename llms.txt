@@ -11,9 +11,23 @@
 - [src/ibkr_export/statement.py](src/ibkr_export/statement.py): `parse_statements` turns the `FlexQueryResponse` into one `Statement` per account: section names present (even empty) and attribute dicts per row tag. `parse_date` accepts only yyyyMMdd and yyyy-MM-dd.
 - [src/ibkr_export/datasets.py](src/ibkr_export/datasets.py): the `DATASETS` table. Each dataset names the section it needs and a function from a statement to `{day: rows}`. Filters rows by `levelOfDetail`, since queries can add summary/lot rows under the same tag. `realized_pnl` derives from trades with `Decimal`.
 - [src/ibkr_export/exporter.py](src/ibkr_export/exporter.py): `Exporter.export` writes the raw XML and every day file to every sink, decides sealing, and collects datasets whose section is missing.
+- [src/ibkr_export/manifest.py](src/ibkr_export/manifest.py): `manifest()` and the content schemas: the fields each dataset relies on (`FIELDS`), every value a string. `datasets --json` prints the manifest; [tools/generate_schemas.py](tools/generate_schemas.py) writes `schemas/`.
 - [src/ibkr_export/sinks.py](src/ibkr_export/sinks.py): `LocalSink` (atomic writes, `unchanged` for identical bytes) and `HomefolderSink` (`PUT /v1/documents/{folder}/{filename}`), plus `setup_link()`, which builds the Homefolder permission request link.
 - [src/ibkr_export/http.py](src/ibkr_export/http.py): urllib wrapper with retries; `redact()` masks the `t=` token parameter in every logged URL and error.
 - [tests/flex_fixture.py](tests/flex_fixture.py): synthetic two-account statements. [tests/test_end_to_end.py](tests/test_end_to_end.py): runs `main()` against one local server faking Flex and Homefolder. [tests/test_readme.py](tests/test_readme.py): the README link equals `setup_link()` for every folder.
+
+
+## Output schemas
+
+[schemas/datasets.json](schemas/datasets.json) is the manifest: for every kind of file, its folder (`finance/brokerage/<folder>` in Homefolder and `<out>/<folder>` locally), file name pattern (`{source}` is `ibkr`) and exact regex, media type, when it becomes final, and its JSON Schema. Its format is [schemas/manifest.schema.json](schemas/manifest.schema.json), shared by every exporter. Schemas are JSON Schema draft 2020-12 with local references only, so they also work as Homefolder folder schemas. Read these files instead of running code; tests keep them equal to the code and check every file the end-to-end run writes against them.
+
+- `trades` (writes, daily): `trades/{source}.{date:YYYY-MM-DD}.{account}.json`, final when_settled. [schemas/trades.schema.json](schemas/trades.schema.json)
+- `cash-transactions` (writes, daily): `cash-transactions/{source}.{date:YYYY-MM-DD}.{account}.json`, final when_settled. [schemas/cash-transactions.schema.json](schemas/cash-transactions.schema.json)
+- `realized-pnl` (writes, daily): `realized-pnl/{source}.{date:YYYY-MM-DD}.{account}.json`, final when_settled. [schemas/realized-pnl.schema.json](schemas/realized-pnl.schema.json)
+- `nav` (writes, daily): `nav/{source}.{date:YYYY-MM-DD}.{account}.json`, final when_settled. [schemas/nav.schema.json](schemas/nav.schema.json)
+- `positions` (writes, snapshot): `positions/{source}.{date:YYYY-MM-DD}.{account}.json`, final never. [schemas/positions.schema.json](schemas/positions.schema.json)
+- `cash-balances` (writes, snapshot): `cash-balances/{source}.{date:YYYY-MM-DD}.{account}.json`, final never. [schemas/cash-balances.schema.json](schemas/cash-balances.schema.json)
+- `statements` (writes, original): `statements/{source}.{from:YYYY-MM-DD}_{to:YYYY-MM-DD}.{query}.xml`, final never. no schema (application/xml)
 
 ## Invariants and conventions
 
@@ -29,10 +43,19 @@
 ## Adding a dataset
 
 1. Add a function from `Statement` to `{day: rows}` and a `Dataset` row in `DATASETS` with the section it needs.
-2. Add the section to `tests/flex_fixture.py`, a test in `tests/test_statement.py`, and the dataset to the README table.
-3. A new folder changes the setup link: regenerate it with `ibkr-export homefolder-link` and paste it into the README.
+2. Add its fields to `FIELDS` in manifest.py and run `PYTHONPATH=src python3 tools/generate_schemas.py`.
+3. Add the section to `tests/flex_fixture.py`, a test in `tests/test_statement.py`, and the dataset to the README table. `tests/test_schemas.py` requires the fixture to produce every dataset.
+4. A new folder changes the setup link: regenerate it with `ibkr-export homefolder-link` and paste it into the README.
 
 ## Developing
 
-- `PYTHONPATH=src python3 -m unittest discover -s tests`; CI also runs `ruff check`.
-- Standard library only; Python 3.10 to 3.14.
+- Set up: `pip install -e '.[test,coverage,lint]'` (pinned tools; Dependabot updates them).
+- Tests: `python -m unittest discover -s tests`. CI runs them on Python 3.15 against the installed package, on Linux.
+- Coverage: `coverage run -m unittest discover -s tests && coverage report`. CI fails below 85% branch coverage
+  (`[tool.coverage.report] fail_under` in pyproject.toml).
+- Lint: `ruff check .`
+- Schemas: after changing what is written, run `PYTHONPATH=src python3 tools/generate_schemas.py`; tests fail while
+  `schemas/` is stale, and `tests/test_schemas.py` validates the end-to-end output against it.
+- `tests/schema_check.py` and `schemas/manifest.schema.json` are identical in every exporter repository.
+- Standard library only at runtime; the minimum is Python 3.10, so avoid newer syntax and APIs. CI tests only 3.15; ruff's py310 target catches newer syntax, not newer stdlib APIs.
+- Comments should only say what the code can't: a constraint, a gotcha, or why the obvious approach was rejected.

@@ -103,7 +103,9 @@ class FakeServer(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-class EndToEndTest(unittest.TestCase):
+class EndToEndCase(unittest.TestCase):
+    """The fake server and CLI runner, without tests, so other modules can reuse them."""
+
     def setUp(self):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeServer)
         srv = self.server
@@ -137,6 +139,8 @@ class EndToEndTest(unittest.TestCase):
     def doc(self, folder, filename):
         return self.server.docs[(f"{PREFIX}/{folder}", filename)]
 
+
+class EndToEndTest(EndToEndCase):
     def test_sync_writes_day_files_to_both_destinations(self):
         code, output = self.run_cli("--quiet")
         self.assertEqual(code, 0, output)

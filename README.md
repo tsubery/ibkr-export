@@ -1,5 +1,7 @@
 # ibkr-export
 
+[![CI](https://github.com/tsubery/ibkr-export/actions/workflows/ci.yml/badge.svg)](https://github.com/tsubery/ibkr-export/actions/workflows/ci.yml)
+
 **Keep your Interactive Brokers history as plain files you own, updated every day.**
 
 > [!IMPORTANT]
@@ -32,6 +34,15 @@ move money or break when IBKR changes its website login.
   currency, uses `Decimal`.
 - **Private logs:** outside a terminal it logs only totals, so CI logs never name an account, day or
   symbol. Neither token is ever logged.
+
+## Quick start
+
+```sh
+pip install git+https://github.com/tsubery/ibkr-export
+export IBKR_FLEX_TOKEN=...      # see Setup: Flex Web Service token
+export IBKR_FLEX_QUERY_ID=...   # see Setup: Activity Flex Query
+ibkr-export sync --out ~/ibkr
+```
 
 ## Setup
 
@@ -69,19 +80,7 @@ export IBKR_FLEX_QUERY_ID=123456
 ibkr-export sync --out ~/ibkr
 ```
 
-```
-trades/ibkr.2026-12-10.U1234567.json
-cash-transactions/ibkr.2026-12-10.U1234567.json
-realized-pnl/ibkr.2026-12-10.U1234567.json
-nav/ibkr.2026-12-10.U1234567.json
-positions/ibkr.2026-12-15.U1234567.json
-cash-balances/ibkr.2026-12-15.U1234567.json
-statements/ibkr.2026-12-09_2026-12-15.Daily-export.xml
-```
-
-Each JSON file is a list of the statement's rows for that day, with IBKR's field names and values
-untouched. `realized-pnl` rows carry the identifying fields of the closing trade plus
-`fifoPnlRealizedInBase`. A day without rows gets no file.
+See [Output](#output) for the files it writes.
 
 Run it daily from cron and the folder becomes your history. `positions` and `cash-balances` only
 describe the end of each statement's period, so their history starts when you start running it.
@@ -144,6 +143,27 @@ Eastern), after IBKR has closed the day. It does nothing until `HOMEFOLDER_ORIGI
 If the token is IP-restricted, GitHub's runners won't be allowed: leave it unrestricted or run
 from your own machine.
 
+## Output
+
+```
+trades/ibkr.2026-12-10.U1234567.json
+cash-transactions/ibkr.2026-12-10.U1234567.json
+realized-pnl/ibkr.2026-12-10.U1234567.json
+nav/ibkr.2026-12-10.U1234567.json
+positions/ibkr.2026-12-15.U1234567.json
+cash-balances/ibkr.2026-12-15.U1234567.json
+statements/ibkr.2026-12-09_2026-12-15.Daily-export.xml
+```
+
+Each JSON file is a list of the statement's rows for that day, with IBKR's field names and values
+untouched. `realized-pnl` rows carry the identifying fields of the closing trade plus
+`fifoPnlRealizedInBase`. A day without rows gets no file.
+
+[`schemas/datasets.json`](schemas/datasets.json) lists every kind of file with its folder, file name
+pattern and when it becomes final, and links a JSON Schema per dataset (for example
+[`schemas/trades.schema.json`](schemas/trades.schema.json)) naming the fields ibkr-export relies on.
+Tools and LLMs can read them without running anything.
+
 ## Behaviour
 
 - **Requests:** a statement is requested, then polled until IBKR has generated it (up to 10 minutes).
@@ -161,13 +181,20 @@ from your own machine.
 ## Development
 
 ```sh
-PYTHONPATH=src python3 -m unittest discover -s tests
+pip install -e '.[test,coverage,lint]'
+python -m unittest discover -s tests
+coverage run -m unittest discover -s tests && coverage report   # CI fails below 85% branch coverage
+ruff check .
 ```
 
 The end-to-end tests run the CLI against one local server that fakes both the Flex Web Service and
 Homefolder, with synthetic statements from [`tests/flex_fixture.py`](tests/flex_fixture.py).
 `.gitignore` keeps XML files out of the repository: real statements hold your account numbers and
-balances. [llms.txt](llms.txt) maps the code for coding assistants.
+balances. CI runs lint, then the tests on Python 3.15 against the installed package with the coverage
+gate; Dependabot keeps the pinned tools and actions current. `schemas/` is generated: after changing what
+is written, run `PYTHONPATH=src python3 tools/generate_schemas.py`, and the tests check the end-to-end
+output against it. [llms.txt](llms.txt) maps the code, its invariants and its output for coding
+assistants, and is useful to people too.
 
 ## License
 

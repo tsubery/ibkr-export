@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ibkr-export trades",
+  "description": "executions, one file per trade date. The rows of one account and day, in statement order. From the Flex query section Trades.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "properties": {
+      "accountId": {
+        "type": "string",
+        "description": "IBKR account number, e.g. U1234567; also the last part of the file name"
+      },
+      "currency": {
+        "type": "string",
+        "description": "ISO currency of the row's amounts"
+      },
+      "levelOfDetail": {
+        "type": "string",
+        "description": "IBKR's row level; only the level named in the dataset is exported"
+      },
+      "tradeDate": {
+        "type": "string",
+        "description": "trade date as IBKR formats it: yyyyMMdd or yyyy-MM-dd, per the query's Date Format; decides the file's day"
+      },
+      "dateTime": {
+        "type": "string",
+        "description": "execution time, yyyyMMdd;HHmmss; the day when tradeDate is absent"
+      },
+      "symbol": {
+        "type": "string",
+        "description": "ticker"
+      },
+      "description": {
+        "type": "string",
+        "description": "instrument name"
+      },
+      "conid": {
+        "type": "string",
+        "description": "IBKR contract id"
+      },
+      "assetCategory": {
+        "type": "string",
+        "description": "STK, OPT, FUT, CASH, BOND, ..."
+      },
+      "buySell": {
+        "type": "string",
+        "description": "BUY or SELL"
+      },
+      "quantity": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it"
+      },
+      "tradePrice": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it"
+      },
+      "ibCommission": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it"
+      },
+      "fxRateToBase": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it; trade currency to base currency"
+      },
+      "fifoPnlRealized": {
+        "type": "string",
+        "description": "decimal string, as IBKR wrote it; FIFO realized P&L in trade currency, 0 for opening trades"
+      },
+      "tradeID": {
+        "type": "string",
+        "description": "IBKR trade id"
+      },
+      "transactionID": {
+        "type": "string",
+        "description": "IBKR transaction id"
+      }
+    },
+    "required": [
+      "accountId"
+    ],
+    "additionalProperties": {
+      "type": "string"
+    }
+  }
+}
